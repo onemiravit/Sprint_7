@@ -17,7 +17,6 @@ API-тесты для сервиса заказа самокатов Яндек�
 - Python 3
 - pytest
 - requests
-- Faker
 - python-dotenv
 - Allure TestOps для формирования отчёта через `allure-pytest`
 
