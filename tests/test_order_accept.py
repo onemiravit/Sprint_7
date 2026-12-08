@@ -20,14 +20,9 @@ class TestAcceptOrder:
     @allure.story("Принятие заказа")
     @allure.title("Курьер может принять заказ")
     def test_accept_order_success(self, courier, order):
-        assert courier["create_response"].status_code == 201
-        assert courier["login_response"].status_code == 200
-        assert order["create_response"].status_code == 201
-        assert order["track_response"].status_code == 200
-
         response = accept_order(
             order_id=order["id"],
-            courier_id=courier["login_response"].json()["id"],
+            courier_id=courier["id"],
         )
 
         assert response.status_code == 200
@@ -37,9 +32,6 @@ class TestAcceptOrder:
     @allure.story("Принятие заказа")
     @allure.title("Для принятия заказа требуется ID курьера")
     def test_accept_order_without_courier_id(self, order):
-        assert order["create_response"].status_code == 201
-        assert order["track_response"].status_code == 200
-
         response = accept_order_without_courier_id(order["id"])
 
         assert response.status_code == 400
@@ -52,9 +44,6 @@ class TestAcceptOrder:
     @allure.story("Принятие заказа")
     @allure.title("Нельзя принять заказ с несуществующим ID курьера")
     def test_accept_order_with_nonexistent_courier_id(self, order):
-        assert order["create_response"].status_code == 201
-        assert order["track_response"].status_code == 200
-
         response = accept_order(
             order_id=order["id"],
             courier_id=NON_EXISTENT_ID,
@@ -70,12 +59,7 @@ class TestAcceptOrder:
     @allure.story("Принятие заказа")
     @allure.title("Запрос без ID заказа возвращает ошибку")
     def test_accept_order_without_order_id(self, courier):
-        assert courier["create_response"].status_code == 201
-        assert courier["login_response"].status_code == 200
-
-        response = accept_order_without_order_id(
-            courier["login_response"].json()["id"]
-        )
+        response = accept_order_without_order_id(courier["id"])
 
         assert response.status_code == 404
         assert response.text.strip()
@@ -84,12 +68,9 @@ class TestAcceptOrder:
     @allure.story("Принятие заказа")
     @allure.title("Нельзя принять несуществующий заказ")
     def test_accept_nonexistent_order(self, courier):
-        assert courier["create_response"].status_code == 201
-        assert courier["login_response"].status_code == 200
-
         response = accept_order(
             order_id=NON_EXISTENT_ID,
-            courier_id=courier["login_response"].json()["id"],
+            courier_id=courier["id"],
         )
 
         assert response.status_code == 404

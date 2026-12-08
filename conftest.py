@@ -1,3 +1,4 @@
+import requests
 import pytest
 
 from data import generate_courier_data, generate_order_data
@@ -18,12 +19,13 @@ def courier_data():
 
 @pytest.fixture
 def courier_factory():
-    """Создаёт курьеров и удаляет успешно зарегистрированных после теста."""
+    """Создаёт курьеров и удаляет их после завершения теста."""
     registered_couriers = []
 
     def _create_courier(payload):
         response = create_courier(payload)
 
+        # Сохраняем данные только успешно созданных курьеров.
         if response.status_code == 201:
             registered_couriers.append(
                 {
@@ -36,37 +38,48 @@ def courier_factory():
 
     yield _create_courier
 
+    # Удаляем курьеров, созданных в тесте или в его фикстурах.
     for credentials in registered_couriers:
-        login_response = login_courier(credentials)
+        try:
+            login_response = login_courier(credentials)
 
-        # Курьер мог быть удалён самим тестом.
-        if login_response.status_code == 200:
-            courier_id = login_response.json().get("id")
-            delete_courier(courier_id)
+            if login_response.status_code == 200:
+                courier_id = login_response.json().get("id")
+
+                if courier_id is not None:
+                    delete_courier(courier_id)
+
+        # Ошибка очистки не должна прерывать выполнение тестов.
+        except (requests.RequestException, ValueError, AttributeError):
+            pass
 
 
 @pytest.fixture
-def courier(courier_factory, courier_data):
-    """Создаёт курьера и возвращает ответы регистрации и авторизации."""
-    create_response = courier_factory(courier_data)
+def registered_courier(courier_factory, courier_data):
+    """Создаёт курьера как предусловие для теста."""
+    courier_factory(courier_data)
+    return courier_data
 
+
+@pytest.fixture
+def courier(registered_courier):
+    """Возвращает данные созданного курьера и его ID."""
     login_response = login_courier(
         {
-            "login": courier_data["login"],
-            "password": courier_data["password"],
+            "login": registered_courier["login"],
+            "password": registered_courier["password"],
         }
     )
 
     return {
-        "data": courier_data,
-        "create_response": create_response,
-        "login_response": login_response,
+        **registered_courier,
+        "id": login_response.json().get("id"),
     }
 
 
 @pytest.fixture
 def order():
-    """Создаёт заказ и возвращает ответы создания и поиска по track."""
+    """Создаёт заказ и получает его ID по номеру track."""
     create_response = create_order(generate_order_data())
     track = create_response.json().get("track")
     track_response = get_order_by_track(track)
@@ -74,8 +87,6 @@ def order():
 
     # У API нет ручки удаления заказа.
     return {
-        "create_response": create_response,
         "track": track,
-        "track_response": track_response,
         "id": order_id,
     }

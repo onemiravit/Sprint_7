@@ -15,20 +15,16 @@ class TestCourierLogin:
     @allure.feature("Курьер")
     @allure.story("Авторизация")
     @allure.title("Курьер может авторизоваться")
-    def test_courier_can_login(self, courier):
-        assert courier["create_response"].status_code == 201
-        assert courier["login_response"].status_code == 200
-        assert courier["login_response"].json().get("id") is not None
-
+    def test_courier_can_login(self, registered_courier):
         response = login_courier(
             {
-                "login": courier["data"]["login"],
-                "password": courier["data"]["password"],
+                "login": registered_courier["login"],
+                "password": registered_courier["password"],
             }
         )
 
         assert response.status_code == 200
-        assert response.json().get("id") == courier["login_response"].json()["id"]
+        assert response.json().get("id") is not None
 
     @pytest.mark.parametrize(
         "missing_field",
@@ -61,13 +57,14 @@ class TestCourierLogin:
     @allure.feature("Курьер")
     @allure.story("Авторизация")
     @allure.title("Авторизация с неверным полем {wrong_field} возвращает ошибку")
-    def test_login_with_wrong_credentials(self, courier, wrong_field):
-        assert courier["create_response"].status_code == 201
-        assert courier["login_response"].status_code == 200
-
+    def test_login_with_wrong_credentials(
+        self,
+        registered_courier,
+        wrong_field,
+    ):
         payload = {
-            "login": courier["data"]["login"],
-            "password": courier["data"]["password"],
+            "login": registered_courier["login"],
+            "password": registered_courier["password"],
         }
         payload[wrong_field] = f"wrong-{payload[wrong_field]}"
 

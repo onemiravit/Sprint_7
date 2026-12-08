@@ -14,11 +14,7 @@ class TestDeleteCourier:
     @allure.story("Удаление курьера")
     @allure.title("Курьера можно удалить")
     def test_delete_courier_success(self, courier):
-        assert courier["create_response"].status_code == 201
-        assert courier["login_response"].status_code == 200
-
-        courier_id = courier["login_response"].json()["id"]
-        response = delete_courier(courier_id)
+        response = delete_courier(courier["id"])
 
         assert response.status_code == 200
         assert response.json() == {"ok": True}

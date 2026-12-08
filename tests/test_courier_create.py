@@ -27,17 +27,12 @@ class TestCreateCourier:
     def test_cannot_create_the_same_courier_twice(
         self,
         courier_factory,
-        courier_data,
+        registered_courier,
     ):
-        first_response = courier_factory(courier_data)
+        response = courier_factory(registered_courier)
 
-        assert first_response.status_code == 201
-        assert first_response.json() == {"ok": True}
-
-        second_response = create_courier(courier_data)
-
-        assert second_response.status_code == 409
-        assert second_response.json() == {
+        assert response.status_code == 409
+        assert response.json() == {
             "code": 409,
             "message": ERROR_COURIER_DUPLICATE_LOGIN,
         }
@@ -48,17 +43,12 @@ class TestCreateCourier:
     def test_cannot_create_courier_with_existing_login(
         self,
         courier_factory,
-        courier_data,
+        registered_courier,
     ):
-        first_response = courier_factory(courier_data)
-
-        assert first_response.status_code == 201
-        assert first_response.json() == {"ok": True}
-
         another_courier = generate_courier_data()
-        another_courier["login"] = courier_data["login"]
+        another_courier["login"] = registered_courier["login"]
 
-        response = create_courier(another_courier)
+        response = courier_factory(another_courier)
 
         assert response.status_code == 409
         assert response.json() == {
